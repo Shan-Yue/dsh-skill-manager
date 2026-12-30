@@ -2,6 +2,7 @@
   "name": "@local/dsh-skill-manager",
   "version": "0.2.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Manage global and workspace skills from a DSH sidebar panel.",
   "type": "module",
   "main": "./index.js",
