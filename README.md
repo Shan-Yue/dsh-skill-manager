@@ -7,3 +7,7 @@ Skills can be created, edited, renamed, deleted, and moved as ZIP packages. Dire
 ## Development check
 
 Run `node test/skills.test.mjs`, `node test/archive.test.mjs`, and `node test/host.test.mjs` from this directory. The tests use temporary directories and never write to the real global or workspace skill libraries.
+
+## AI-generated code
+
+The code in this plugin was written and tested by AI.
