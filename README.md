@@ -10,4 +10,4 @@ Run `node test/skills.test.mjs`, `node test/archive.test.mjs`, and `node test/ho
 
 ## AI-generated code
 
-The code in this plugin was written and tested by AI.
+The code in this plugin was written and tested by AI(deepseek-v4.1-flash).
