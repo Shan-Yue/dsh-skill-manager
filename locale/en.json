@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Skill manager",
+    "description": "Manage global and workspace skills, including instructions, permissions, resources, rename, and ZIP import/export.",
+    "detail": "docs/DETAIL.md"
+  }
+}
