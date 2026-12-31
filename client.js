@@ -34,6 +34,7 @@ window.__ModuleLoader__.load({
         source_bundled: 'Bundled', source_runtime: 'Runtime', source_custom: 'Custom directory', source_other: 'Other',
         model_access: 'Allow model invocation', model_access_hint: 'Expose this skill to the model-facing skill catalog and tool.',
         user_access: 'Allow user invocation', user_access_hint: 'Expose this skill to user-facing skill lists.',
+        switch_on: 'Enabled', switch_off: 'Disabled',
         description: 'Summary', description_ph: 'What does this skill do?',
         when: 'When-to-use hint (whenToUse)', when_ph: 'Optional trigger examples, such as when the user asks for a pull-request review.',
         instructions: 'Instructions', instructions_ph: 'Write the Markdown instructions for this skill.',
@@ -164,6 +165,7 @@ window.__ModuleLoader__.load({
         source_bundled: '随包提供', source_runtime: '运行时', source_custom: '自定义目录', source_other: '其他',
         model_access: '允许模型调用', model_access_hint: '出现在面向模型的技能目录和工具中。',
         user_access: '允许用户调用', user_access_hint: '出现在面向用户的技能列表中。',
+        switch_on: '启用中', switch_off: '已停用',
         description: '简介', description_ph: '这个技能用来做什么？',
         when: '选用提示（whenToUse）', when_ph: '可选的触发示例，例如：用户要求审查 PR 或检查代码差异时。',
         instructions: '说明正文', instructions_ph: '填写这个技能的 Markdown 工作说明。',
@@ -429,16 +431,20 @@ window.__ModuleLoader__.load({
       footer ? h('div', { className: 'skm-dialog-foot' }, footer) : null)
     }
 
-    function Switch({ checked, onChange, disabled, label, hint, id }) {
+    function Switch({ checked, onChange, disabled, label, hint, id, onLabel, offLabel }) {
+      const stateLabel = checked ? onLabel : offLabel
       return h('div', { className: 'skm-switch-row' },
         h('div', { className: 'skm-switch-copy' },
           h('label', { htmlFor: id, className: 'skm-label-strong' }, label),
           h('p', { className: 'skm-hint' }, hint)),
-        h('button', {
-          id, type: 'button', role: 'switch', 'aria-checked': checked, disabled,
-          className: `skm-switch${checked ? ' is-on' : ''}`,
-          onClick: () => onChange(!checked),
-        }, h('span', { className: 'skm-switch-knob', 'aria-hidden': true })))
+        h('div', { className: 'skm-switch-controls' },
+          stateLabel ? h('span', { className: `skm-switch-state${checked ? ' is-on' : ''}` },
+            h('span', { className: 'skm-switch-state-dot', 'aria-hidden': true }), stateLabel) : null,
+          h('button', {
+            id, type: 'button', role: 'switch', 'aria-checked': checked, disabled,
+            className: `skm-switch${checked ? ' is-on' : ''}`,
+            onClick: () => onChange(!checked),
+          }, h('span', { className: 'skm-switch-knob', 'aria-hidden': true }))))
     }
 
     function CreateDialog({ t, scope, workspaceId, workspaces, onClose, onCreate, onCreated }) {
@@ -1104,11 +1110,13 @@ window.__ModuleLoader__.load({
         h('div', { className: 'skm-detail-head' },
           h('button', { type: 'button', className: 'skm-back skm-button skm-button-ghost', onClick: onBack }, h(BackGlyph), t('back')),
           h('div', { className: 'skm-detail-title' },
-            h('h2', null, item.displayName || item.name),
-            h('div', { className: 'skm-badges' },
-              h('span', { className: 'skm-badge' }, item.format === 'bundle' ? t('format_bundle') : t('format_flat')),
-              dirty ? h('span', { key: 'dirty', className: 'skm-badge skm-badge-accent' }, t('unsaved')) : null,
-              ...badges)),
+            h('div', { className: 'skm-detail-heading' },
+              h('h2', null, item.displayName || item.name),
+              h('div', { className: 'skm-badges' },
+                h('span', { className: 'skm-badge' }, item.format === 'bundle' ? t('format_bundle') : t('format_flat')),
+                dirty ? h('span', { key: 'dirty', className: 'skm-badge skm-badge-accent' }, t('unsaved')) : null,
+                ...badges)),
+            form.description ? h('p', { className: 'skm-detail-desc' }, form.description) : null),
           h('div', { className: 'skm-detail-actions' },
             h('button', {
               type: 'button', className: 'skm-button skm-button-ghost',
@@ -1165,12 +1173,12 @@ window.__ModuleLoader__.load({
               h('div', { key: 'switches', className: 'skm-switch-group' },
                 h(Switch, {
                   id: 'skm-model-access', checked: form.modelInvocable, disabled: saving || readOnly,
-                  label: t('model_access'), hint: t('model_access_hint'),
+                  label: t('model_access'), hint: t('model_access_hint'), onLabel: t('switch_on'), offLabel: t('switch_off'),
                   onChange: value => change('modelInvocable', value),
                 }),
                 h(Switch, {
                   id: 'skm-user-access', checked: form.userInvocable, disabled: saving || readOnly,
-                  label: t('user_access'), hint: t('user_access_hint'),
+                  label: t('user_access'), hint: t('user_access_hint'), onLabel: t('switch_on'), offLabel: t('switch_off'),
                   onChange: value => change('userInvocable', value),
                 })),
               h('div', { key: 'body', className: 'skm-field' },
@@ -1197,11 +1205,11 @@ window.__ModuleLoader__.load({
                 h('span', null, `${item.resourceCount}${item.resourcesTruncated ? '+' : ''}`)) : null,
             ],
             h('div', { className: 'skm-editor-foot' },
-              h('span', { className: 'skm-hint' }, formDirty ? t('unsaved') : null),
               h('button', {
                 type: 'button', className: 'skm-button skm-primary', onClick: save,
                 disabled: !formDirty || saving || readOnly,
-              }, saving ? t('saving') : t('save')))),
+              }, saving ? t('saving') : t('save')),
+              h('span', { className: 'skm-hint' }, formDirty ? t('unsaved') : null))),
           hasResourcesTab ? h('div', { hidden: tab !== 'resources', className: 'skm-tab-panel' },
             h(ResourcePanel, {
               key: item.id, t, item, readOnly,
@@ -2030,6 +2038,52 @@ select.skm-input{cursor:pointer}
 .skm-advanced[open]>summary::before{transform:rotate(45deg)}
 .skm-advanced>summary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;border-radius:4px}
 .skm-advanced-body{display:flex;flex-direction:column;gap:12px;padding-top:14px}
+
+/* Skill detail follows the application's plugin detail and settings form:
+   a 22px page title with a secondary summary, compact official field
+   typography, and status pills beside the standard 36x20 switches. */
+.skm-detail-head{align-items:flex-start;padding-top:16px;padding-bottom:18px}
+.skm-detail-title{gap:0}
+.skm-detail-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+.skm-detail-heading h2{margin:0;color:var(--dsw-alias-label-primary);font-size:22px;line-height:1.35;font-weight:500;letter-spacing:-.015em;overflow-wrap:anywhere}
+.skm-detail-heading .skm-badges{gap:6px}
+.skm-detail-desc{margin:8px 0 0;color:var(--dsw-alias-label-secondary);font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.skm-detail-actions{gap:10px}
+.skm-detail-actions .skm-button{min-height:36px;padding:0 10px;border-radius:var(--dsw-radius-md,12px);font-size:13px;line-height:20px;gap:6px}
+.skm-back{min-height:36px}
+
+.skm-tabs{height:38px;gap:28px;padding:0;border-bottom:0.5px solid var(--dsw-alias-border-l3,var(--skm-line))}
+.skm-tabs button{height:100%;padding:0 0 10px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:14px;line-height:22px;font-weight:400}
+.skm-tabs button:hover{background:transparent;color:var(--dsw-alias-label-primary)}
+.skm-tabs button.is-active{padding:0 0 10px;border-bottom-color:var(--dsw-alias-label-primary);border-radius:0;background:transparent;color:var(--dsw-alias-label-primary);font-weight:500;box-shadow:none}
+
+.skm-editor .skm-field{gap:6px}
+.skm-editor .skm-label{color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5;font-weight:500}
+.skm-editor .skm-label-strong{color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5;font-weight:500}
+.skm-editor .skm-hint{margin:0;color:var(--dsw-alias-label-tertiary,var(--dsw-alias-label-secondary));font-size:12px;line-height:1.5}
+.skm-editor .skm-input{padding:8px 12px;border:0.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-md,12px);background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-base));color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5}
+.skm-editor input.skm-input{height:34px;padding:0 12px}
+.skm-editor textarea.skm-input{padding:8px 12px}
+.skm-editor .skm-code{font-family:var(--ds-font-family-code,ui-monospace,SFMono-Regular,Consolas,monospace);font-size:13px;line-height:1.6}
+
+.skm-editor .skm-switch-group{border:0.5px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l4));border-radius:var(--dsw-radius-xl,20px);background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-2))}
+.skm-editor .skm-switch-row{padding:16px}
+.skm-editor .skm-switch-row+.skm-switch-row{border-top:0.5px solid var(--dsw-alias-border-l2)}
+.skm-editor .skm-switch-copy p{margin:4px 0 0}
+.skm-switch-controls{display:flex;flex:none;align-items:center;gap:10px}
+.skm-switch-state{display:inline-flex;flex:none;align-items:center;gap:5px;min-height:20px;padding:1px 7px;border-radius:5px;background:var(--dsw-alias-bg-module-platform,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap}
+.skm-switch-state.is-on{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,transparent);color:var(--dsw-alias-state-success-primary)}
+.skm-switch-state-dot{flex:none;width:6px;height:6px;border-radius:999px;background:var(--dsw-alias-label-tertiary)}
+.skm-switch-state.is-on .skm-switch-state-dot{background:var(--dsw-alias-state-success-primary)}
+.skm-editor .skm-switch{position:relative;flex:none;width:36px;height:20px;padding:2px;border:0;border-radius:999px;background:var(--dsw-alias-border-l3);cursor:pointer;transition:background .12s}
+.skm-editor .skm-switch-knob{position:static;display:block;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-switch-thumb,#fff);transition:transform .12s ease,background .12s}
+.skm-editor .skm-switch.is-on{border-color:transparent;background:var(--dsw-alias-brand-primary)}
+.skm-editor .skm-switch.is-on .skm-switch-knob{transform:translateX(16px);background:var(--dsw-alias-label-primary-foreground)}
+.skm-editor .skm-switch:disabled{opacity:.5;cursor:default}
+
+.skm-editor-foot{position:static;justify-content:flex-start;gap:12px;padding-top:16px;padding-bottom:0;border-top:0;background:transparent}
+.skm-editor-foot .skm-button.skm-primary{box-sizing:border-box;height:32px;min-height:32px;padding:0 14px;border-radius:var(--dsw-radius-md,12px);font-size:13px;line-height:1.5;font-weight:500}
+.skm-editor-foot .skm-button:disabled{opacity:.4}
 `
 
     return {
